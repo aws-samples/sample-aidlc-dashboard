@@ -65,9 +65,13 @@ describe("assemble on the fixture workspace", () => {
   test("reads state.md progress", () => {
     expect(m.state.lifecyclePhase).toBe("CONSTRUCTION");
     expect(m.state.currentStage).toBe("code-generation");
-    expect(m.state.overallDone).toBe(4);
-    expect(m.state.overallTotal).toBe(5);
-    expect(m.state.overallPct).toBe(80);
+    expect(m.state.overallDone).toBe(3);
+    expect(m.state.overallTotal).toBe(4);
+    expect(m.state.overallPct).toBe(75);
+    // Initialization keeps its own row but stays out of the overall count, as the
+    // engine's `status` counts it: workspace-scaffold [x] is not 1 of 5.
+    const init = m.state.phases.find((p) => p.key === "initialization");
+    expect([init?.done, init?.total, init?.pct]).toEqual([1, 1, 100]);
     expect(m.state.revisionCount).toBe("2");
   });
 
@@ -2292,8 +2296,8 @@ describe("manual reload", () => {
       );
 
       const before = assemble(dir);
-      expect(before.state.overallTotal).toBe(5);
-      expect(before.state.overallPct).toBe(80);
+      expect(before.state.overallTotal).toBe(4);
+      expect(before.state.overallPct).toBe(75);
 
       fs.writeFileSync(
         statePath,
@@ -2304,9 +2308,9 @@ describe("manual reload", () => {
 
       // No caching anywhere, so the very next assemble reflects the edit.
       const after = assemble(dir);
-      expect(after.state.overallTotal).toBe(6); // denominator grew
-      expect(after.state.overallDone).toBe(4); // numerator unchanged
-      expect(after.state.overallPct).toBe(67);
+      expect(after.state.overallTotal).toBe(5); // denominator grew
+      expect(after.state.overallDone).toBe(3); // numerator unchanged
+      expect(after.state.overallPct).toBe(60);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -2326,7 +2330,7 @@ describe("manual reload", () => {
         "aidlc/spaces/default/intents/260101-demo-migration/aidlc-state.md",
       );
       const before = assemble(dir);
-      expect(before.state.overallTotal).toBe(5);
+      expect(before.state.overallTotal).toBe(4);
 
       // The fixture's only outstanding stage is `[-] code-generation` (in flight).
       // Turn it into a runtime skip: it must leave the denominator, which is what
@@ -2338,8 +2342,8 @@ describe("manual reload", () => {
           .replace("- [-] code-generation — EXECUTE", "- [S] code-generation — EXECUTE"),
       );
       const after = assemble(dir);
-      expect(after.state.overallTotal).toBe(4); // denominator shrank
-      expect(after.state.overallDone).toBe(4); // numerator unchanged
+      expect(after.state.overallTotal).toBe(3); // denominator shrank
+      expect(after.state.overallDone).toBe(3); // numerator unchanged
       expect(after.state.overallPct).toBe(100);
       const construction = after.state.phases.find((p) => p.key === "construction")!;
       expect(construction.stages.find((s) => s.slug === "code-generation")?.status).toBe("skipped");
@@ -2730,7 +2734,7 @@ describe("usage panel selection", () => {
       const note = m.usage.tokens.notes.find((n) => n.code === "no-transcripts");
       expect(note?.code === "no-transcripts" && note.triedPath).toContain(projectSlug(dir));
       // The rest of the model is untouched by an empty usage panel.
-      expect(m.state.overallPct).toBe(80);
+      expect(m.state.overallPct).toBe(75);
       expect(m.totalEvents).toBeGreaterThan(0);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
