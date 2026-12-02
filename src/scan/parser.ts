@@ -416,8 +416,15 @@ export function parseState(
     const declaredStatus = declared[key] ?? "";
     const skipped =
       declaredStatus.toLowerCase() === "skipped" || (total === 0 && stages.length > 0);
-    overallDone += done;
-    overallTotal += total;
+    // The overall count leaves Initialization out, as the engine's `status` does
+    // (2.11 `handleStatus` counts `plannedStages`, which drops that phase): its
+    // setup is done when the work is created. Measured on a 2.11.5 run waiting at
+    // build-and-test: 6/9 = 67% here against the engine's 3/6 = 50%. The phase keeps
+    // its own row and bar.
+    if (key !== "initialization") {
+      overallDone += done;
+      overallTotal += total;
+    }
     phases.push({
       key,
       display: PHASE_DISPLAY[key],

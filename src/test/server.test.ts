@@ -133,7 +133,7 @@ describe("assemble credit slot", () => {
     expect(creditOf(m).trend.window).toBe("7d"); // degrade preserves the asked window
     expect(m.warnings.some((w) => w.code === "credit-assembly-failed")).toBe(true);
     // Non-credit sections are unharmed.
-    expect(m.state.overallPct).toBe(80);
+    expect(m.state.overallPct).toBe(75);
   });
 
   test("the ?cw window is threaded into the assembled trend", () => {
