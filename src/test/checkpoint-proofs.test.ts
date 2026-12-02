@@ -214,6 +214,9 @@ describe("checkpoint proofs on the page", () => {
     const html = renderOverview(m, strings("en"));
     expect(html).toContain("PU-A-core");
     expect(html).toContain("exit 2");
+    // 2.11.5: a check that ran to its end and did not pass can be approved over in words,
+    // read from the audit row this page does not read — so the note does not say "never".
+    expect(html).toContain("approving the unit as it is over it");
     // Uncounted: the engine routes this back to the agent (verify again), not to a person.
     expect(JSON.stringify(m.waits)).not.toContain("construction-checkpoints");
   });
