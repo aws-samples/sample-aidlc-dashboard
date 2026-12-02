@@ -16,7 +16,12 @@
 // fingerprint, and with a proof file present the committed-row fallback
 // (`proofFromVerificationRow`) is not tried. So `ask`/`approve` refuse a NEW approval
 // of the unit until a verification passes (`askConstructionCheckpoint` /
-// `approveConstructionCheckpoint`). Two things it does NOT settle, so the page does not
+// `approveConstructionCheckpoint`) — or, since 2.11.5, until the person approves the unit
+// as it is over a check that ran to its end and did not pass (`liftedWith`: `ranWith` on
+// the file, then the verification row's `Check Not Passed: approved in words` and
+// `Message Id`, under a Guard Policy that allows it). That half is the audit row, not the
+// file, so it is not read here and the page names it as possible rather than settled; the
+// file-level verdict (not verified) is unchanged. Two things it does NOT settle, so the page does not
 // say them: whether an approval the unit already holds is kept — it can be, over a scope
 // change (`approvalKeptOverScopeChange` sets `approved` without `verified`) — and what
 // has to happen next, since the verification command may itself be waiting on a person.

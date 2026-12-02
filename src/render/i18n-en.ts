@@ -404,7 +404,7 @@ const overview: OverviewStrings = {
 
   checkpointHeading: "Checkpoint verification",
   checkpointNote:
-    "Read from each unit's checkpoint proof. While a proof reads like this, the engine cannot count the checkpoint verified, so it will not ask for or record a new approval of the unit until a verification passes. Two things it does not settle, so this page does not say them: whether an approval the unit already holds is kept (it can be, over a scope change), and what has to happen next. None of this is counted as a wait — the engine opens no person's ask for it. A proof that passed is not listed: whether it is still current depends on a fingerprint this page does not reproduce.",
+    "Read from each unit's checkpoint proof. While a proof reads like this, the engine cannot count the checkpoint verified, so a new approval of the unit waits on a verification that passes — or, where the check ran to its end and did not pass, on the person approving the unit as it is over it (engine 2.11.5), which the engine reads from the audit's verification row and this page does not. Two things it does not settle, so this page does not say them: whether an approval the unit already holds is kept (it can be, over a scope change), and what has to happen next. None of this is counted as a wait — the engine opens no person's ask for it. A proof that passed is not listed: whether it is still current depends on a fingerprint this page does not reproduce.",
   checkpointIndefiniteNote:
     "Marked ?: this reader cannot settle these — they may not be the file the engine reads, or the file could not be read here — so no verdict of the engine's is claimed for them.",
   checkpointKind: (kind) =>
