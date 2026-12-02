@@ -246,15 +246,21 @@ function markerMtimeMs(p: string): number | undefined {
  * The receipt reader's policy, as the engine's lifecycle readers derive it from the state
  * (scan/unit-receipts.ts): unit-major means the iteration OR checkpoints; per-unit floors
  * also under team ownership; and receipts are REQUIRED — `inUse` with no unit row at all —
- * when `constructionCheckpointsApply`: checkpoints enabled, not team, and the scope holds a
- * per-unit stage that writes code. The scope test is approximated by the state rows: a
- * per-unit `workspace_requires` stage the state marks EXECUTE.
+ * as 2.11.5's `unitLedgerFor` requires them: when `constructionCheckpointsApply`
+ * (`checkpointsApply`: checkpoints enabled, not team, and the scope holds a per-unit stage
+ * that writes code), OR under team ownership with a `unit-end` gate rhythm
+ * (`effectiveUnitGateRhythm`), whose one gate at the unit's end would otherwise pass a
+ * step its files alone settled. The scope test is approximated by the state rows: a
+ * per-unit `workspace_requires` stage the state marks EXECUTE. A rhythm this reader cannot
+ * settle (`unknown`: a stamp it cannot judge) requires nothing, as before 2.11.5 — the
+ * claim filter already leaves those rows unverifiable.
  */
 function receiptPolicy(
   state: ReturnType<typeof parseState>,
   catalog: StageCatalog | undefined,
   claim: ClaimInputs,
-): NonNullable<Parameters<typeof readUnitLifecycle>[1]> {
+  stateText: string,
+): NonNullable<Parameters<typeof readUnitLifecycle>[1]> & { checkpointsApply: boolean } {
   // `isTeamUnitOwnership`, exactly: the field trimmed and equal to `team`.
   const team = claim.team;
   const checkpoints = state.constructionCheckpoints === "enabled";
@@ -277,13 +283,15 @@ function receiptPolicy(
         c.workspaceRequires === true
       );
     });
+  const checkpointsApply = checkpoints && !team && codeStage;
   return {
     unitMajor,
     teamOwnership: team,
     claim: claimFilter(claim),
     unitScoped: team || unitMajor,
-    receiptsRequired: checkpoints && !team && codeStage,
+    receiptsRequired: checkpointsApply || (team && unitGateRhythm(claim, stateText) === "unit-end"),
     stageIndex: catalogStageIndex(catalog),
+    checkpointsApply,
   };
 }
 
@@ -796,6 +804,7 @@ export function assemble(
     state,
     rosterMismatch || versionMismatch ? undefined : catalog,
     claim,
+    stateText,
   );
   const matrix =
     construction && artifactMode !== "stage-level"
@@ -817,14 +826,14 @@ export function assemble(
         )
       : undefined;
   // Where the engine's routing resolves a unit checkpoint and so reads its proof:
-  // `receiptsRequired` is this reader's `constructionCheckpointsApply`, here only with a
+  // `checkpointsApply` is this reader's `constructionCheckpointsApply`, here only with a
   // scope grid that knows the scope (an unknown scope applies nothing, and with no grid
   // the policy cannot tell); and the run has units of its own — not
   // `usesStageLevelPerUnitArtifacts` (Units Generation neither EXECUTE nor completed).
   const ownUnits = artifactMode === "per-unit";
   const scopeKnown = catalog?.scopeGrid !== undefined && state.scope in catalog.scopeGrid;
   const checkpointProofs =
-    matrix && policy.receiptsRequired && scopeKnown && ownUnits
+    matrix && policy.checkpointsApply && scopeKnown && ownUnits
       ? readCheckpointProofs(
           recordDir,
           matrix.units.map((u) => u.name),
