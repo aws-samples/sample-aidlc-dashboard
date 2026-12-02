@@ -2360,6 +2360,52 @@ describe("manual reload", () => {
 // The artifact listing + the open endpoint's path jail. The jail is the reason
 // these tests exist: `rel` arrives from the page, so a regression that lets it
 // escape the record dir would turn a dashboard click into arbitrary-file-open.
+describe("receipts required by policy", () => {
+  // 2.11.5 `unitLedgerFor`: team ownership with a `unit-end` gate rhythm requires
+  // receipts too, because its one gate at the unit's end would otherwise pass a step
+  // its files alone settled. The fixture has artifacts and no unit lifecycle rows.
+  function cells(extra: string) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aidlc-rcpt-"));
+    try {
+      fs.cpSync(path.join(FIXTURE, "aidlc"), path.join(dir, "aidlc"), { recursive: true });
+      fs.cpSync(path.join(FIXTURE, ".kiro"), path.join(dir, ".kiro"), { recursive: true });
+      const sp = path.join(
+        dir,
+        "aidlc/spaces/default/intents/260101-demo-migration/aidlc-state.md",
+      );
+      fs.writeFileSync(
+        sp,
+        fs
+          .readFileSync(sp, "utf-8")
+          .replace("- **State Version**: 8", `- **State Version**: 8${extra}`),
+      );
+      const m = assemble(dir);
+      return {
+        fd: m.matrix?.stages.find((s) => s.slug === "functional-design")?.cells.map((c) => c.state),
+        proofs: m.checkpointProofs ?? [],
+      };
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  test("team + unit-end: artifacts alone no longer settle a unit", () => {
+    const got = cells("\n- **Unit Ownership**: team\n- **Unit Gate Rhythm**: unit-end");
+    expect(got.fd).toEqual(["unsettled", "unsettled"]);
+    // Checkpoint proofs stay a `constructionCheckpointsApply` matter, which team excludes.
+    expect(got.proofs).toEqual([]);
+  });
+
+  test("team + per-stage, and solo, keep reading artifacts", () => {
+    expect(cells("\n- **Unit Ownership**: team\n- **Unit Gate Rhythm**: per-stage").fd).toEqual([
+      "complete",
+      "complete",
+    ]);
+    // `Unit Gate Rhythm` counts only under team ownership (`effectiveUnitGateRhythm`).
+    expect(cells("\n- **Unit Gate Rhythm**: unit-end").fd).toEqual(["complete", "complete"]);
+  });
+});
+
 describe("stage artifacts", () => {
   function stageTree(): { root: string; record: string } {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "aidlc-art-"));

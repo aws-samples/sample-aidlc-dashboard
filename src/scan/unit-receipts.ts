@@ -40,8 +40,10 @@
 //     and revokes the receipt; COMPLETED adds it; anything else revokes it.
 //   - IN USE: the stage has any UNIT_STARTED/PAUSED/RESUMED/COMPLETED row — or the
 //     engine REQUIRES receipts by policy (`unitLedgerFor`: `inUse || receiptsRequired`,
-//     where `receiptsRequired` is `constructionCheckpointsApply`). Measured before this
-//     reader existed: checkpoints on + stage-major, engine settled, dashboard not.
+//     where `receiptsRequired` is `constructionCheckpointsApply`, or since 2.11.5 team
+//     ownership with a `unit-end` gate rhythm — `receiptPolicy` in model/assemble.ts).
+//     Measured before this reader existed: checkpoints on + stage-major, engine settled,
+//     dashboard not.
 //
 // Run by extraction against the engine's own source on random ledgers — see the test.
 //
